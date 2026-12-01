@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GI Lab</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        color: #d8dde3;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+
+      #status {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 2em;
+        text-align: center;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gi-lab" tabindex="0"></canvas>
+    <div id="status">Loading GI Lab…</div>
+    <script type="module">
+      const status = document.getElementById("status");
+      const canvas = document.getElementById("gi-lab");
+      // Right-drag orbits the camera.
+      canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+      if (!navigator.gpu) {
+        status.textContent =
+          "GI Lab needs WebGPU, which this browser does not offer: try a recent Chrome or Edge.";
+      } else {
+        const { default: init } = await import("./pkg/gi-lab-web.js");
+        try {
+          await init();
+        } catch (error) {
+          // winit leaves its event loop by throwing.
+          if (!String(error).includes("Using exceptions for control flow")) {
+            status.textContent = `GI Lab failed to start: ${error}`;
+            throw error;
+          }
+        }
+        status.remove();
+        canvas.focus();
+      }
+    </script>
+  </body>
+</html>
