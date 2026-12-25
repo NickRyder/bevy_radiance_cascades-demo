@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GI Lab</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23115b38'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23a1ffd1'/%3E%3C/svg%3E" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        color: #d8dde3;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      #viewport {
+        transform-origin: top left;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+
+      #status {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 2em;
+        text-align: center;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport">
+      <canvas id="gi-lab" tabindex="0"></canvas>
+    </div>
+    <div id="status">Loading GI Lab…</div>
+    <script type="module">
+      const status = document.getElementById("status");
+      const canvas = document.getElementById("gi-lab");
+      // Recursive visibility needs 408 bytes per padded GI cell. Up to 512 × 320 cells
+      // fit WebGPU's 128 MiB storage binding limit. Scale larger windows
+      // uniformly to keep recursive GI active, including on high-DPI screens.
+      const viewport = document.getElementById("viewport");
+      function sizeViewport() {
+        const long = Math.max(innerWidth, innerHeight);
+        const short = Math.min(innerWidth, innerHeight);
+        const scale = Math.max(1, devicePixelRatio * long / 2880, devicePixelRatio * short / 1800);
+        viewport.style.width = `${innerWidth / scale}px`;
+        viewport.style.height = `${innerHeight / scale}px`;
+        viewport.style.transform = `scale(${scale})`;
+      }
+      sizeViewport();
+      window.addEventListener("resize", sizeViewport);
+      // Right-drag orbits the camera.
+      canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+      if (!navigator.gpu) {
+        status.textContent =
+          "GI Lab needs WebGPU, which this browser does not offer: try a recent Chrome or Edge.";
+      } else {
+        try {
+          const { default: init } = await import("./pkg/gi-lab-web.js?v=depth-split");
+          await init({ module_or_path: "./pkg/gi-lab-web_bg.wasm?v=depth-split" });
+        } catch (error) {
+          // winit leaves its event loop by throwing.
+          if (!String(error).includes("Using exceptions for control flow")) {
+            status.textContent = `GI Lab failed to start: ${error}`;
+            throw error;
+          }
+        }
+        status.remove();
+        canvas.focus();
+      }
+    </script>
+  </body>
+</html>
